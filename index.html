@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>スキル習得ロードマップ・マイルストーン設計</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <style>
+    .progress-bar { transition: width 0.5s ease; }
+    .milestone-item { transition: all 0.3s ease; }
+    .fade-in { animation: fadeIn 0.3s ease; }
+    @keyframes fadeIn { from { opacity: 0; transform: translateY(-8px); } to { opacity: 1; transform: translateY(0); } }
+    .card-hover { transition: box-shadow 0.2s ease; }
+    .card-hover:hover { box-shadow: 0 4px 20px rgba(0,0,0,0.12); }
+  </style>
+</head>
+<body class="bg-gradient-to-br from-indigo-50 via-white to-purple-50 min-h-screen font-sans">
+
+<header class="bg-gradient-to-r from-indigo-600 to-purple-600 text-white py-6 px-4 shadow-lg">
+  <div class="max-w-4xl mx-auto">
+    <h1 class="text-2xl font-bold tracking-tight">🗺️ スキル習得ロードマップ</h1>
+    <p class="text-indigo-200 text-sm mt-1">マイルストーンを設定して目標達成を可視化しよう</p>
+  </div>
+</header>
+
+<main class="max-w-4xl mx-auto px-4 py-8 space-y-8">
+
+  <!-- 新しいスキル追加フォーム -->
+  <section class="bg-white rounded-2xl shadow-md p-6 card-hover" aria-labelledby="add-skill-heading">
+    <h2 id="add-skill-heading" class="text-lg font-bold text-indigo-700 mb-4 flex items-center gap-2">
+      <span>✨</span> 新しいスキルロードマップを追加
+    </h2>
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
+      <div>
+        <label for="skill-name" class="block text-sm font-medium text-gray-700 mb-1">スキル名 <span class="text-red-500">*</span></label>
+        <input id="skill-name" type="text" placeholder="例: React・機械学習・英会話"
+          aria-label="習得したいスキル名"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+      <div>
+        <label for="skill-goal" class="block text-sm font-medium text-gray-700 mb-1">目標レベル</label>
+        <select id="skill-goal" aria-label="目標レベル"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400">
+          <option value="入門">入門（基礎を理解する）</option>
+          <option value="初級">初級（簡単なものが作れる）</option>
+          <option value="中級" selected>中級（実務で使える）</option>
+          <option value="上級">上級（他者を教えられる）</option>
+          <option value="エキスパート">エキスパート（第一人者レベル）</option>
+        </select>
+      </div>
+      <div>
+        <label for="skill-deadline" class="block text-sm font-medium text-gray-700 mb-1">目標期限 <span class="text-red-500">*</span></label>
+        <input id="skill-deadline" type="date" aria-label="目標達成期限"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+      <div>
+        <label for="skill-desc" class="block text-sm font-medium text-gray-700 mb-1">メモ・動機</label>
+        <input id="skill-desc" type="text" placeholder="なぜこのスキルが必要か"
+          aria-label="スキル習得の動機やメモ"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+    </div>
+    <button id="add-skill-btn" onclick="addSkill()"
+      aria-label="スキルロードマップを追加する"
+      class="mt-4 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold px-6 py-2 rounded-lg text-sm transition-colors">
+      ＋ ロードマップを作成
+    </button>
+    <p id="skill-error" class="text-red-500 text-xs mt-2 hidden" role="alert">スキル名と期限を入力してください</p>
+  </section>
+
+  <!-- スキル一覧 -->
+  <section aria-labelledby="skills-heading">
+    <h2 id="skills-heading" class="text-lg font-bold text-gray-700 mb-4">📋 マイロードマップ一覧</h2>
+    <div id="skills-list" class="space-y-6">
+      <p class="text-gray-400 text-sm text-center py-8" id="empty-msg">まだスキルが登録されていません。上のフォームから追加してください。</p>
+    </div>
+  </section>
+
+</main>
+
+<!-- マイルストーン追加モーダル -->
+<div id="milestone-modal" class="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 hidden" role="dialog" aria-modal="true" aria-labelledby="modal-title">
+  <div class="bg-white rounded-2xl shadow-xl p-6 w-full max-w-md mx-4">
+    <h3 id="modal-title" class="text-lg font-bold text-indigo-700 mb-4">📌 マイルストーンを追加</h3>
+    <input type="hidden" id="modal-skill-id" />
+    <div class="space-y-3">
+      <div>
+        <label for="ms-name" class="block text-sm font-medium text-gray-700 mb-1">ステップ名 <span class="text-red-500">*</span></label>
+        <input id="ms-name" type="text" placeholder="例: 公式チュートリアル完了"
+          aria-label="マイルストーンのステップ名"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+      <div>
+        <label for="ms-condition" class="block text-sm font-medium text-gray-700 mb-1">達成条件</label>
+        <input id="ms-condition" type="text" placeholder="例: ○○ができるようになる"
+          aria-label="マイルストーンの達成条件"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+      <div>
+        <label for="ms-deadline" class="block text-sm font-medium text-gray-700 mb-1">期限</label>
+        <input id="ms-deadline" type="date" aria-label="マイルストーンの期限"
+          class="w-full border border-gray-300 rounded-lg px-3 py-2 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-400" />
+      </div>
+    </div>
+    <p id="ms-error" class="text-red-500 text-xs mt-2 hidden" role="alert">ステップ名を入力してください</p>
+    <div class="flex gap-3 mt-5">
+      <button onclick="saveMilestone()" aria-label="マイルストーンを保存する"
+        class="flex-1 bg-indigo-600 hover:bg-indigo-700 text-white font-semibold py-2 rounded-lg text-sm transition-colors">
+        保存する
+      </button>
+      <button onclick="closeModal()" aria-label="キャンセル"
+        class="flex-1 bg-gray-100 hover:bg-gray-200 text-gray-700 font-semibold py-2 rounded-lg text-sm transition-colors">
+        キャンセル
+      </button>
+    </div>
+  </div>
+</div>
+
+<script>
+  function escapeHtml(str) {
+    return String(str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;')
+      .replace(/'/g, '&#039;');
+  }
+
+  let skills = [];
+
+  function loadData() {
+    try {
+      const saved = localStorage.getItem('skillRoadmaps');
+      if (saved) skills = JSON.parse(saved);
+    } catch(e) { skills = []; }
+  }
+
+  function saveData() {
+    localStorage.setItem('skillRoadmaps', JSON.stringify(skills));
+  }
+
+  function addSkill() {
+    const name = document.getElementById('skill-name').value.trim();
+    const goal = document.getElementById('skill-goal').value;
+    const deadline = document.getElementById('skill-deadline').value;
+    const desc = document.getElementById('skill-desc').value.trim();
+    const errEl = document.getElementById('skill-error');
+
+    if (!name || !deadline) {
+      errEl.classList.remove('hidden');
+      return;
+    }
+    errEl.classList.add('hidden');
+
+    const skill = {
+      id: Date.now().toString(),
+      name, goal, deadline, desc,
+      milestones: [],
+      createdAt: new Date().toISOString()
+    };
+    skills.unshift(skill);
+    saveData();
+    renderSkills();
+
+    document.getElementById('skill-name').value = '';
+    document.getElementById('skill-deadline').value = '';
+    document.getElementById('skill-desc').value = '';
+  }
+
+  function deleteSkill(id) {
+    if (!confirm('このロードマップを削除しますか？')) return;
+    skills = skills.filter(s => s.id !== id);
+    saveData();
+    renderSkills();
+  }
+
+  function openModal(skillId) {
+    document.getElementById('modal-skill-id').value = skillId;
+    document.getElementById('ms-name').value = '';
+    document.getElementById('ms-condition').value = '';
+    document.getElementById('ms-deadline').value = '';
+    document.getElementById('ms-error').classList.add('hidden');
+    document.getElementById('milestone-modal').classList.remove('hidden');
+    document.getElementById('ms-name').focus();
+  }
+
+  function closeModal() {
+    document.getElementById('milestone-modal').classList.add('hidden');
+  }
+
+  function saveMilestone() {
+    const skillId = document.getElementById('modal-skill-id').value;
+    const name = document.getElementById('ms-name').value.trim();
+    const condition = document.getElementById('ms-condition').value.trim();
+    const deadline = document.getElementById('ms-deadline').value;
+    const errEl = document.getElementById('ms-error');
+
+    if (!name) {
+      errEl.classList.remove('hidden');
+      return;
+    }
+    errEl.classList.add('hidden');
+
+    const skill = skills.find(s => s.id === skillId);
+    if (!skill) return;
+
+    skill.milestones.push({
+      id: Date.now().toString(),
+      name, condition, deadline,
+      done: false
+    });
+    saveData();
+    closeModal();
+    renderSkills();
+  }
+
+  function toggleMilestone(skillId, msId) {
+    const skill = skills.find(s => s.id === skillId);
+    if (!skill) return;
+    const ms = skill.milestones.find(m => m.id === msId);
+    if (!ms) return;
+    ms.done = !ms.done;
+    saveData();
+    renderSkills();
+  }
+
+  function deleteMilestone(skillId, msId) {
+    const skill = skills.find(s => s.id === skillId);
+    if (!skill) return;
+    skill.milestones = skill.milestones.filter(m => m.id !== msId);
+    saveData();
+    renderSkills();
+  }
+
+  function calcDaysLeft(dateStr) {
+    const today = new Date();
+    today.setHours(0,0,0,0);
+    const target = new Date(dateStr);
+    target.setHours(0,0,0,0);
+    return Math.ceil((target - today) / (1000 * 60 * 60 * 24));
+  }
+
+  function formatDate(dateStr) {
+    if (!dateStr) return '';
+    const d = new Date(dateStr);
+    return `${d.getFullYear()}/${String(d.getMonth()+1).padStart(2,'0')}/${String(d.getDate()).padStart(2,'0')}`;
+  }
+
+  function goalColor(goal) {
+    const map = {
+      '入門': 'bg-gray-100 text-gray-600',
+      '初級': 'bg-blue-100 text-blue-700',
+      '中級': 'bg-indigo-100 text-indigo-700',
+      '上級': 'bg-purple-100 text-purple-700',
+      'エキスパート': 'bg-red-100 text-red-700'
+    };
+    return map[goal] || 'bg-gray-100 text-gray-600';
+  }
+
+  function renderSkills() {
+    const container = document.getElementById('skills-list');
+    const emptyMsg = document.getElementById('empty-msg');
+
+    if (skills.length === 0) {
+      container.innerHTML = '';
+      emptyMsg.classList.remove('hidden');
+      return;
+    }
+    emptyMsg.classList.add('hidden');
+
+    container.innerHTML = skills.map(skill => {
+      const total = skill.milestones.length;
+      const done = skill.milestones.filter(m => m.done).length;
+      const pct = total > 0 ? Math.round((done / total) * 100) : 0;
+      const daysLeft = calcDaysLeft(skill.deadline);
+      const daysClass = daysLeft < 0 ? 'text-red-600 font-bold' : daysLeft <= 7 ? 'text-orange-600 font-semibold' : 'text-green-700';
+      const daysText = daysLeft < 0 ? `${Math.abs(daysLeft)}日超過` : `残${daysLeft}日`;
+
+      const milestonesHtml = skill.milestones.length === 0
+        ? '<p class="text-gray-400 text-xs py-2">まだマイルストーンがありません</p>'
+        : skill.milestones.map((ms, idx) => {
+            const msDays = ms.deadline ? calcDaysLeft(ms.deadline) : null;
+            const msClass = ms.done ? 'line-through text-gray-400' : 'text-gray-700';
+            return `
+              <div class="milestone-item flex items-start gap-3 py-2 border-b border-gray-100 last:border-0">
+                <button onclick="toggleMilestone('${escapeHtml(skill.id)}','${escapeHtml(ms.id)}')"
+                  aria-label="${ms.done ? '未完了に戻す' : '完了にする'}: ${escapeHtml(ms.name)}"
+                  class="mt-0.5 w-5 h-5 rounded-full border-2 flex-shrink-0 flex items-center justify-center transition-colors
+                    ${ms.done ? 'bg-indigo-500 border-indigo-500 text-white' : 'border-gray-400 hover:border-indigo-400'}">
+                  ${ms.done ? '<svg class="w-3 h-3" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="3" d="M5 13l4 4L19 7"/></svg>' : ''}
+                </button>
+                <div class="flex-1 min-w-0">
+                  <div class="flex items-center gap-2 flex-wrap">
+                    <span class="text-xs font-medium text-indigo-400">Step ${idx + 1}</span>
+                    <span class="${msClass} text-sm font-medium">${escapeHtml(ms.name)}</span>
+                  </div>
+                  ${ms.condition ? `<p class="text-xs text-gray-500 mt-0.5">✓ ${escapeHtml(ms.condition)}</p>` : ''}
+                  ${ms.deadline ? `<p class="text-xs mt-0.5 ${msDays !== null && msDays < 0 ? 'text-red-500' : 'text-gray-400'}">期限: ${formatDate(ms.deadline)}${msDays !== null ? ` (${msDays < 0 ? Math.abs(msDays)+'日超過' : '残'+msDays+'日'})` : ''}</p>` : ''}
+                </div>
+                <button onclick="deleteMilestone('${escapeHtml(skill.id)}','${escapeHtml(ms.id)}')"
+                  aria-label="マイルストーンを削除: ${escapeHtml(ms.name)}"
+                  class="text-gray-300 hover:text-red-400 text-sm flex-shrink-0 transition-colors">✕</button>
+              </div>`;
+          }).join('');
+
+      return `
+        <article class="bg-white rounded-2xl shadow-md p-6 card-hover fade-in" aria-label="スキル: ${escapeHtml(skill.name)}">
+          <div class="flex items-start justify-between gap-4 mb-4">
+            <div class="flex-1 min-w-0">
+              <div class="flex items-center gap-2 flex-wrap mb-1">
+                <h3 class="text-lg font-bold text-gray-800">${escapeHtml(skill.name)}</h3>
+                <span class="px-2 py-0.5 rounded-full text-xs font-semibold ${goalColor(skill.goal)}">${escapeHtml(skill.goal)}</span>
+              </div>
+              ${skill.desc ? `<p class="text-sm text-gray-500 mb-1">${escapeHtml(skill.desc)}</p>` : ''}
+              <p class="text-xs text-gray-400">目標期限: ${formatDate(skill.deadline)}
+                <span class="${daysClass} ml-2">${daysText}</span>
+              </p>
+            </div>
+            <button onclick="deleteSkill('${escapeHtml(skill.id)}')"
+              aria-label="ロードマップを削除: ${escapeHtml(skill.name)}"
+              class="text-gray-300 hover:text-red-400 text-lg transition-colors flex-shrink-0">🗑</button>
+          </div>
+
+          <!-- 進捗バー -->
+          <div class="mb-4">
+            <div class="flex justify-between items-center mb-1">
+              <span class="text-xs text-gray-500">進捗</span>
+              <span class="text-xs font-bold text-indigo-600">${done}/${total} 完了 (${pct}%)</span>
+            </div>
+            <div class="w-full bg-gray-100 rounded-full h-3" role="progressbar" aria-valuenow="${pct}" aria-valuemin="0" aria-valuemax="100" aria-label="進捗${pct}%">
+              <div class="progress-bar h-3 rounded-full ${pct === 100 ? 'bg-green-500' : 'bg-indigo-500'}"
+                style="width: ${pct}%"></div>
+            </div>
+          </div>
+
+          <!-- マイルストーン一覧 -->
+          <div class="bg-gray-50 rounded-xl p-4 mb-4">
+            <h4 class="text-xs font-bold text-gray-500 uppercase tracking-wide mb-3">マイルストーン</h4>
+            ${milestonesHtml}
+          </div>
+
+          <button onclick="openModal('${escapeHtml(skill.id)}')"
+            aria-label="${escapeHtml(skill.name)}にマイルストーンを追加"
+            class="w-full border-2 border-dashed border-indigo-200 hover:border-indigo-400 text-indigo-400 hover:text-indigo-600 rounded-xl py-2 text-sm font-medium transition-colors">
+            ＋ マイルストーンを追加
+          </button>
+        </article>`;
+    }).join('');
+  }
+
+  // モーダル外クリックで閉じる
+  document.getElementById('milestone-modal').addEventListener('click', function(e) {
+    if (e.target === this) closeModal();
+  });
+
+  // Escapeキーでモーダルを閉じる
+  document.addEventListener('keydown', function(e) {
+    if (e.key === 'Escape') closeModal();
+  });
+
+  // 今日の日付をデフォルト値として設定（期限の最小値）
+  const today = new Date().toISOString().split('T')[0];
+  document.getElementById('skill-deadline').min = today;
+  document.getElementById('ms-deadline').min = today;
+
+  loadData();
+  renderSkills();
+</script>
+</body>
+</html>
